@@ -1,3 +1,101 @@
+# \[2026-12-18 Fri\] From ScanSnap Home to miniscan
+---
+id: from-scansnap-home-to-miniscan
+---
+
+I've been setting up a new MacBook to become my daily driver. My previous machine regularly ran out of disk space, so this time around, I'm gonna try to keep things a little leaner.
+
+Besides migrating data, I'm basically installing things as and when needed. For the most part, nothing too surprising: Emacs, Firefox, Xcode, Homebrew… That is, until I had to dust off my trusty Fujitsu ScanSnap iX500 to capture a stack of papers. At that point, I remembered how little I'd missed using ScanSnap Home, the bundled scanning software. While it did the job, it was bloated: continuously running in the background and regularly pinging me to update to a newer version. I dreaded downloading this thing, not to mention running its installer, and so I set out to find a leaner alternative.
+
+My initial reaction was to reach for the perfectly reasonable [VueScan](https://www.hamrick.com/), but I wanted leaner, simpler. Ideally, a command-line utility I could just plug into my beloved Emacs. OCR was important too, so I could easily search scanned PDFs with the excellent [ripgrep-all](https://github.com/phiresky/ripgrep-all).
+
+Turns out, all the pieces were just there, waiting to be assembled. [SANE](http://www.sane-project.org/)'s `scanimage` ships with a fujitsu driver that knows how to talk to the ScanSnap, and can even crop each page to the paper's edges, straighten crooked pages, and drop blank ones. macOS's built-in `sips` compresses the scans to JPEG. [img2pdf](https://gitlab.mister-muffin.de/josch/img2pdf) bundles images into a PDF without re-compressing them. [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) adds a searchable text layer and turns sideways pages upright. The heavy lifting was all done. I just needed to glue it all together.
+
+Generating that kind of glue is the perfect job for an LLM, so that's what I reached for. Enter [miniscan](https://github.com/xenodium/miniscan), a tiny shell script wrapping these utilities into a single `miniscan` command.
+
+By default, it scans everything in the feeder (both sides, colour, 300dpi) and saves a cropped, upright, searchable PDF to `~/Scans/YYYY-MM-DD_HHMMSS.pdf`. When the script exits, that is the end of it. Nothing left running in the background.
+
+The pipeline is roughly:
+
+``` {.bash org-language="sh"}
+scanimage → TIFF → sips → JPEG → img2pdf → PDF → ocrmypdf → searchable PDF
+```
+
+Of interest:
+
+- OCR defaults to Apple's Vision framework via the [ocrmypdf-appleocr](https://github.com/mkyt/OCRmyPDF-AppleOCR) plugin. On my scans, it was cleaner, more accurate, and about 4x faster than Tesseract. Tesseract is still needed to detect page orientation, and can do the OCR too (`--with-tesseract-ocr`) if I want to play with it some more.
+- The plugin offers a few recognition modes, defaulting to `livetext` on recent macOS. `livetext` would occasionally slip in look-alike letters (like a Cyrillic "В" for "B"), which breaks search, while `accurate` kept English in the Latin alphabet. In my tests, `livetext` did better at reading Chinese, Japanese, or Korean alongside English though, so miniscan picks the mode based on the requested OCR languages.
+- Driver defaults matter. Left alone, `scanimage` scans in pure black and white at 600dpi and assumes US Letter length. 300dpi seems like a sweet spot for OCR. I bumped the page length to the scanner's maximum so receipts don't get cut off, but then every sheet was a little slow to scan. Asking the scanner to stop at each sheet's actual bottom edge shaved some time off.
+- `ocrmypdf` only rotates pages when it's confident about their orientation, which sparse pages (envelopes) often aren't. Forcing it to always go with its best guess keeps them from staying sideways.
+
+Pre-empting future-me forgetting all the dependencies I installed, I added `miniscan --setup`, which goes and installs everything needed for the pipeline via [Homebrew](https://brew.sh/).
+
+So far, I'm happy with how `miniscan` is working out. Looks like I may be able to ditch `ScanSnap Home` after all. We shall see.
+
+[miniscan](https://github.com/xenodium/miniscan) is available on GitHub, but keep in mind this is mostly a purpose-made script. I'm not looking to generalise beyond my needs, though maybe the idea is useful to you if, like me, you'd also like to ditch similar scanning software.
+
+# \[2026-12-16 Wed\] agent-shell 1.0
+# \[2026-12-13 Sun\] Emacsconf: Sharing thoughts on LLMs and Free Software
+---
+id: emacsconf-sharing-thoughts-on-llms-and-free-software
+---
+
+This year, I was invited to join [EmacsConf 2026 panel: Emacs, LLMs, and Free Software](https://emacsconf.org/2026/talks/llms/).
+
+Below are my answers to the panel questions.
+
+> **1.** If you were to imagine an ideal AI software you would use with Emacs, how would it look like? How would it not look like? Would it be LLM text generator or entirely different architecture? What freedoms would it need: free/libre source code, open weights and training data if it is an LLM model, or something else? If your answer is that no such software should exist, that is a valid answer.
+
+My ideal tools integrate well with Emacs, but more importantly, evolve with the field. Not long ago, LSP became widely adopted, and the community embraced it. Today, AI agents are gaining traction.
+
+That said, AI adoption is a personal spectrum with trade-offs. Many of us draw joy from manual text editing. That changes if you delegate all typing and thinking to a robot. Find your sweet spot.
+
+Ideally, AI models would be open-everything, running offline and privately. We're not there yet, but we can prepare. [agent-shell](https://github.com/xenodium/agent-shell) is built on an open protocol, so I can swap agents without giving up the user experience.
+
+If I'm not mistaken, [GNU did something similar](https://www.gnu.org/gnu/thegnuproject.html#:~:text=Since%20each%20component%20of%20the%20GNU%20system,complete%20GNU%20system%20existed): the userland came first, often on proprietary Unix, and the kernel arrived last. By then, the free pieces were ready.
+
+This is all fairly pragmatic: we avoid waiting for perfection before building anything.
+
+> **2.** There is a broad range of uses of AI within Emacs. Pick an Emacs-related scenario that you find especially exciting or worrisome and offer us a sense of why that is capturing your attention.
+
+Used carefully, agents help me loads. I treat them like a cache lookup: if I'm fixing a bug, reviewing code, or prototyping, I can ask the agent for a first pass. On a hit, I get a cheap head start. On a miss, I do it myself.
+
+How much I trust that first pass depends on the cost of being wrong. For shipping code, domain knowledge is important: it's how I spot when the agent is off. For a throwaway prototype, being wrong is cheap.
+
+Also exciting: I can finally try ideas I sat on for years for lack of domain knowledge.
+
+The flip side: a cheap head start makes it tempting to skip the learning, or ship a prototype as finished. You need to keep yourself honest, but that was true even before AI.
+
+> **3.** LLM-generated text can show up in many places not limited to source code (commit messages, documentation, mailing lists, etc). What do you think about harms or benefits (if any) of LLM-generated text in non-code scenarios?
+
+This is probably my least favourite use of LLMs. I prefer talking to humans, so [agent-shell](https://github.com/xenodium/agent-shell)'s issue and PR templates ask contributors to confirm they're writing to me themselves, not via AI.
+
+That came from experience. Early traffic was verbose and asymmetric: I'd spend ages trying to understand text that took seconds to generate.
+
+Projects can set a clear policy like this, and close anything that ignores it. If you're feeling pragmatic, you can also ask an LLM to summarise it. If there's a real bug or a great fix underneath, it may be worth looking past the delivery.
+
+That said, if you're a non-native speaker, polishing your own words with an LLM is likely a real win. Just don't let AI speak for you.
+
+> **4.** Imagine a partly or fully LLM-generated code submitted to Emacs that implements a long-awaited feature, for example multi-threading support in Emacs or time-zone support in Org. How would you deal with such submission as a maintainer or as a user? What motivates your judgement? You can answer as a maintainer, as a user, or as both.
+
+As a maintainer, I care less about how code was produced and more about what was produced. If I understand the code, can maintain it, and the feature benefits users, I'd likely take it, LLM-assisted or not. [agent-shell](https://github.com/xenodium/agent-shell)'s PR template asks contributors to review and vouch for the code themselves.
+
+For something as big as multi-threading, the asymmetry I mentioned applies: generating is cheap, reviewing isn't. I'd want reviewable pieces, from someone who can answer questions.
+
+For GNU and Emacs, it's understandably more complicated. Pausing LLM-generated contributions while seeking legal advice on copyright seems right to me. There's a lot more at stake here.
+
+As a user, I'd happily use a feature that's blessed by maintainers I trust.
+
+> **5.** What is one thing the Emacs community should build, document, or support around AI (be it LLM chatbots or other machine learning tech) in the next year? And one thing it should decline to do?
+
+As Emacsers, we mostly agree on the benefits of software freedom, but what it means in practice varies a lot across our community. That's ok. We're all free to experience Emacs however we choose.
+
+[agent-shell](https://github.com/xenodium/agent-shell) may not be everyone's cup of tea, but I've also heard from many enthusiastic users. Choice is the point.
+
+So, what to build? Open, pluggable infrastructure, the way eglot embraced LSP. Anyone can then swap in whichever agent or model they're comfortable with, including free, offline ones as they mature, and nobody gets locked into a vendor.
+
+What to decline to build? Mandatory AI features. Those who'd rather not use them should be able to opt in and out.
+
 # \[2026-11-19 Thu\] agent-shell 0.98 updates
 ---
 id: agent-shell-0-98-updates

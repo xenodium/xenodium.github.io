@@ -1,6 +1,308 @@
 #+TITLE: Álvaro Ramírez
 #+AUTHOR: Álvaro Ramírez
 #+OPTIONS: toc:nil num:nil ^:nil
+* [2026-12-16 Wed] agent-shell 1.0
+:PROPERTIES:
+:CUSTOM_ID: agent-shell-1-0
+:END:
+[[https://github.com/xenodium/agent-shell][agent-shell]] has been around for a little over a year now. It's got a rich and stable set of features and is used by folks as a daily driver. It's time to bump the version to 1.0 \o/.
+
+1.0 is a nice milestone and all, but there's also plenty of new stuff to share. Alongside the usual bugfixing and polish, sessions and session management got a bunch of love in particular.
+
+If you missed the last post, have a look at the [[https://xenodium.com/agent-shell-0-98-updates][0.98 update]]. As usual, this post showcases highlights, but please check out the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.7][full list of changes]] if you're after the nitty-gritty.
+
+** Happy holidays
+
+With the year wrapping up, I'd like to wish happy holidays to all. Thank you for using =agent-shell=, filing issues, sending PRs, and generally helping shape it into what it is today.
+
+If you rely on =agent-shell=, please consider [[https://github.com/sponsors/xenodium][becoming a sponsor]]. Releases like this one are the result of daily, continuous work, and sponsorships are what make that sustainable. =agent-shell= is built and maintained by me, an indie dev, while the tools it competes with often have well-funded teams behind them. If your employer benefits too, they can [[https://github.com/sponsors/xenodium][sponsor]] as well. Companies can contribute at a scale individuals can't.
+
+** What's =agent-shell=?
+
+[[https://github.com/xenodium/agent-shell][agent-shell]] brings your favorite AI agents to [[https://www.gnu.org/software/emacs/][Emacs]], keeping you at home: familiar buffers and bindings, no terminal emulation. All powered by ACP, the [[https://agentclientprotocol.com/][Agent Client Protocol]].
+
+** New supported agents
+
+Two more agents join the family. =agent-shell='s offering is now at 26.
+
+- [[https://docs.devin.ai/cli/reference/commands#devin-acp][Devin]] ([[https://github.com/xenodium/agent-shell/pull/969][#969]] by [[https://github.com/bhavin192][@bhavin192]]). Start it with =M-x agent-shell-devin-start-agent=.
+- [[https://commandcode.ai][Command Code]] ([[https://github.com/xenodium/agent-shell/pull/980][#980]] by [[https://github.com/FrankGerold][@FrankGerold]]). Start it with =M-x agent-shell-command-code-start-agent=. Sign in once outside Emacs with =command-code login=, and make sure ACP is enabled in Command Code's settings (see its [[https://commandcode.ai/docs/acp][docs]]).
+
+Mistral Vibe also gets a =:none= authentication option, for setups that need no auth at all ([[https://github.com/xenodium/agent-shell/pull/973][#973]] by [[https://github.com/a8knet][@a8knet]]).
+
+** Remembering sessions
+
+Got frustrated enough times to finally do something about it. From now on, if you kill your Emacs session, the next time you invoke =M-x agent-shell=, it'll ask if you'd like to restore all shell sessions.
+
+Alternatively, use =M-x agent-shell-restore-all-sessions= as the explicit route. Thanks to [[https://github.com/phye][@phye]] for the [[https://github.com/xenodium/agent-shell/issues/978][nudge]].
+
+Note that session restoration relies on agent support to either load or resume sessions and honours your =agent-shell-session-restore-verbosity= preference.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/remember-sessions.png]]
+
+** Automatic buffer/session names
+
+Shell buffers are now named after their session title, for example =Claude @ proj: Fix flaky tests=, and automatically rename as the agent sends session title updates.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/auto-buffer-name.png]]
+
+** Renaming buffers/sessions
+
+The new =M-x agent-shell-rename-session= renames sessions via ACP's =session/set_title= ([[https://github.com/xenodium/agent-shell/issues/982][#982]] by [[https://github.com/esguti][@esguti]]). You'll need [[https://agentclientprotocol.com/rfds/session-set-title][agent support]] advertising the =sessionCapabilities.title= capability.
+
+** Shell session/buffer management
+
+The new =M-x agent-shell-list-buffers= displays a live list of all your shells, with their status, activity and title. The list updates as shells start, change status or title, and get killed.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/buffer-listing.png]]
+
+The full list of bindings is as follows:
+
+| Key    | Action                                                   |
+|--------+----------------------------------------------------------|
+| =RET=    | Visit the shell at point (or its viewport, if preferred) |
+| =m=      | Mark the shell at point                                  |
+| =M= or =A= | Mark all shells                                          |
+| =u=      | Unmark the shell at point                                |
+| =U=      | Unmark all shells                                        |
+| =t=      | Toggle marks                                             |
+| =k=      | Kill the marked shells (or the one at point)             |
+| =(=      | Toggle full buffer names                                 |
+
+It's a =tabulated-list-mode= buffer, so the usual bindings like =g= to refresh and =S= to sort work too.
+
+** agent-shell-switch-buffer tweaks
+
+While =M-x agent-shell-list-buffers= is more featureful, its lightweight cousin =M-x agent-shell-switch-buffer= got a few tweaks if you'd rather use that for quickly switching around.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/switch-buffer.png]]
+
+** Forking/resuming transcripts
+
+Local .md transcripts got a couple of improvements when forking and resuming sessions:
+
+- Forking sessions also forks .md transcripts, so you have the full historical view.
+- Resuming sessions now reuses existing transcript files.
+
+** Launching shell via quick prompts
+
+The new =M-x agent-shell-quick-prompt= reads a prompt from the minibuffer, starts a shell with your preferred agent at the project root, and submits it. No pickers involved.
+
+With an active region, the region is copied into the minibuffer. =C-y= pastes clipboard images as usual.
+
+** Forms
+
+Elicitation forms, introduced as experimental in an earlier release ([[https://github.com/xenodium/agent-shell/pull/797][#797]] by [[https://github.com/OSadovy][@OSadovy]]), got additional UX touches and are now enabled for everyone. If your agent is able to send forms, =agent-shell= will render them.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/elicitation.png]]
+
+** Smarter copying
+
+=M-w= with no active region now copies whatever is found at point: a link, a table cell, a code block or a blockquote (via the new =M-x agent-shell-copy-dwim=).
+
+=RET= now also copies things at point more widely. Place point on an item and the echo area let you know if actionable.
+
+** Table improvements
+
+Active table cells are now highlighted, so you know exactly what that smarter copying will grab (including multi-line cells). The new highlight can be tweaked via the =agent-shell-markdown-table-active-cell= face.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/cell-highlight.gif]]
+
+** Crafting markdown lists
+
+Markdown lists are now easier to craft from the shell prompt: =S-RET=, =C-j=, =TAB=, =S-TAB=, etc. will do what you'd expect. The viewport also does the same for =RET= and friends.
+
+While on topic, if like me you were feeling grumpy about how rendered lists wrapped, [[https://github.com/xenodium/agent-shell/pull/984][@Gleek did something about it]].
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/list-wrapping.png]]
+
+** Image and document rendering
+
+Links to PDFs and other documents now render as thumbnails by leveraging Quick Look on macOS, or =mutool=, =pdftoppm= or =gs= elsewhere. =RET= opens referenced docs or images.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/pdf-preview.png]]
+
+** Updating agents (experimental)
+
+=M-x agent-shell-update-agent= updates the current shell's agent (or prompts for one). Currently Codex and Claude only.
+
+The update commands are customizable via =agent-shell-openai-codex-acp-update-command= and =agent-shell-anthropic-claude-acp-update-command=. For example, to run your own script:
+
+#+begin_src emacs-lisp
+  (setopt agent-shell-openai-codex-acp-update-command
+          '("zsh" "-c" "~/bin/update-codex"))
+#+end_src
+
+You'll need to restart your shells for the changes to take effect. =M-x agent-shell-restart= should help with that.
+
+** Account details
+
+=agent-shell= now handles ACP's =auth/status_update= notifications, showing relevant details under an "Account" section. Thanks to [[https://github.com/KarimAziev][@KarimAziev]] for the [[https://github.com/xenodium/agent-shell/issues/975][request]].
+
+** Worktrees and projects
+
+Worktree creation is now customizable via =agent-shell-worktree-create-function=, handy for things like sparse checkouts ([[https://github.com/xenodium/agent-shell/pull/958][#958]] by [[https://github.com/empiricalthought][@empiricalthought]]).
+
+Picking another project with =C-x p p= from within a shell now reuses or starts a shell there, rather than hiding the current one ([[https://github.com/xenodium/agent-shell/pull/962][#962]] by [[https://github.com/alberti42][@alberti42]]).
+
+** Lots of fixes
+
+- Emacs no longer crashes when streaming with emojify enabled ([[https://github.com/xenodium/agent-shell/issues/953][#953]] by [[https://github.com/Smona][@Smona]]). [[https://github.com/xenodium/acp.el][acp.el]] also defers message dispatch during redisplay.
+- Point, mark and window start stay put during fragment updates, so streamed output no longer yanks you around when you've scrolled back ([[https://github.com/xenodium/agent-shell/issues/964][#964]] by [[https://github.com/dij3st][@dij3st]]).
+- Table borders scale with text size.
+- Long lines in tool inputs are truncated ([[https://github.com/xenodium/agent-shell/pull/974][#974]] by [[https://github.com/Gleek][@Gleek]]).
+- =n= and =p= insert normally on list items at a live prompt.
+- The shell fails cleanly when its agent fails to start, or a picked session fails to load.
+- The session picker's "Loading" message is hidden only once ([[https://github.com/xenodium/agent-shell/pull/954][#954]] by [[https://github.com/OSadovy][@OSadovy]]).
+- Missing =interactive= mode declarations were added ([[https://github.com/xenodium/agent-shell/pull/965][#965]] by [[https://github.com/astoff][@astoff]]).
+- Hints are kept out of =*Messages*=.
+- Images render on remote hosts over TRAMP ([[https://github.com/xenodium/agent-shell/issues/957][#957]] by [[https://github.com/mrmekon][@mrmekon]]).
+- Screenshots and clipboard images are saved in the target shell's project, rather than the project of the buffer they were sent from.
+- Worktree creation works with paths ending in a slash.
+- Slash commands, mode and title survive restoring only part of a session's history ([[https://github.com/xenodium/agent-shell/issues/963][#963]] by [[https://github.com/jason--liu][@jason--liu]]).
+- In [[https://github.com/xenodium/shell-maker][shell-maker]], shell lookups work after a plain =rename-buffer= ([[https://github.com/xenodium/agent-shell/issues/959][#959]] by [[https://github.com/astoff][@astoff]]).
+
+** Public functions
+
+A few more additions for package authors building on =agent-shell=.
+
+*** Claiming ACP messages
+
+=agent-shell-incoming-notification-functions= and =agent-shell-incoming-request-functions= let packages claim incoming ACP traffic, while =agent-shell-outgoing-request-decorator-functions= decorates outgoing requests. This lets third-party packages handle ACP traffic without changes to =agent-shell= itself ([[https://github.com/xenodium/agent-shell/issues/967][#967]] by [[https://github.com/lowkey-alex][@lowkey-alex]]).
+
+*** Context sources know their shell
+
+Functions in =agent-shell-context-sources= that accept an argument are now called with an alist holding =:shell-buffer=, so they can tailor context to it ([[https://github.com/xenodium/agent-shell/issues/976][#976]] by [[https://github.com/catern][@catern]]):
+
+#+begin_src emacs-lisp
+  (lambda (args)
+    (with-current-buffer (map-elt args :shell-buffer)
+      ...))
+#+end_src
+
+*** Usage display
+
+=agent-shell-usage-expand-by-default= expands the turn-end usage block, and =agent-shell-usage-format-function= renders it. Use =agent-shell-usage-one-line-format= for a single line ([[https://github.com/xenodium/agent-shell/issues/960][#960]] by [[https://github.com/nbouzat][@nbouzat]]):
+
+#+begin_src emacs-lisp
+  (setopt agent-shell-usage-format-function #'agent-shell-usage-one-line-format)
+#+end_src
+
+** New third-party packages
+
+A few new packages building on =agent-shell= joined the related projects list: [[https://github.com/guibor/agent-shell-dot][agent-shell-dot]] ([[https://github.com/xenodium/agent-shell/pull/972][#972]] by [[https://github.com/guibor][@guibor]]), and [[https://github.com/smyrgeorge/agent-ui][agent-ui]], [[https://github.com/smyrgeorge/agent-workflow][agent-workflow]] and [[https://github.com/smyrgeorge/agent-workspace][agent-workspace]] ([[https://github.com/xenodium/agent-shell/pull/971][#971]] by [[https://github.com/smyrgeorge][@smyrgeorge]]).
+
+** Housekeeping
+
+If you peeked at the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.7][commit logs]] for the period, you'll see it's been another busy month. Since the last post, 106 commits landed, 15 issues have been closed and 11 pull requests merged. As of this writing, the backlog sits at 9 open issues and 7 open PRs (versus 6 and 5 last time around).
+
+Zooming out a little, here's how the backlog has tracked:
+
+#+ATTR_HTML: :width 100%
+[[file:images/agent-shell-1-0/gh-activity.png]]
+
+As usual, this chart was generated using the =/github-activity= skill shared in my [[https://github.com/xenodium/emacs-skills][emacs-skills]] repo.
+
+** Pull requests
+
+Thank you to all contributors for these improvements!
+
+- [[https://github.com/xenodium/agent-shell/pull/954][#954]]: Hide the session picker's Loading message only once ([[https://github.com/OSadovy][@OSadovy]])
+- [[https://github.com/xenodium/agent-shell/pull/958][#958]]: Allow custom worktree create function ([[https://github.com/empiricalthought][@empiricalthought]])
+- [[https://github.com/xenodium/agent-shell/pull/962][#962]]: Reuse or start a shell in the project chosen from a shell ([[https://github.com/alberti42][@alberti42]])
+- [[https://github.com/xenodium/agent-shell/pull/965][#965]]: Add interactive mode declaration where missing ([[https://github.com/astoff][@astoff]])
+- [[https://github.com/xenodium/agent-shell/pull/969][#969]]: Add support for Devin with devin acp ([[https://github.com/bhavin192][@bhavin192]])
+- [[https://github.com/xenodium/agent-shell/pull/971][#971]]: Add agent-ui, agent-workflow and agent-workspace to related projects ([[https://github.com/smyrgeorge][@smyrgeorge]])
+- [[https://github.com/xenodium/agent-shell/pull/972][#972]]: List agent-shell-dot in related projects ([[https://github.com/guibor][@guibor]])
+- [[https://github.com/xenodium/agent-shell/pull/973][#973]]: Add :none authentication option for Mistral Vibe ([[https://github.com/a8knet][@a8knet]])
+- [[https://github.com/xenodium/agent-shell/pull/974][#974]]: Truncate long lines in tool inputs ([[https://github.com/Gleek][@Gleek]])
+- [[https://github.com/xenodium/agent-shell/pull/980][#980]]: Add support for Command Code harness for open models ([[https://github.com/FrankGerold][@FrankGerold]])
+- [[https://github.com/xenodium/agent-shell/pull/984][#984]]: Align wrapped Markdown list items under their text ([[https://github.com/Gleek][@Gleek]])
+
+** Make it sustainable, sponsor =agent-shell=
+
+As of this writing, we're *88% of the way to the 150 monthly sponsors goal*. If =agent-shell= is part of your daily workflow, please consider [[https://github.com/sponsors/xenodium][becoming a monthly sponsor]] (or ask your employer to).
+
+Not in a position to sponsor? A [[https://github.com/xenodium/agent-shell/][GitHub star]] helps with exposure and brings in new users.
+
+* [2026-12-13 Sun] Emacsconf: Sharing thoughts on LLMs and Free Software
+:PROPERTIES:
+:CUSTOM_ID: emacsconf-sharing-thoughts-on-llms-and-free-software
+:END:
+This year, I was invited to join [[https://emacsconf.org/2026/talks/llms/][EmacsConf 2026 panel: Emacs, LLMs, and Free Software]].
+
+Below are my answers to the panel questions.
+
+#+begin_quote
+*1.* If you were to imagine an ideal AI software you would use with Emacs, how would it look like? How would it not look like? Would it be LLM text generator or entirely different architecture? What freedoms would it need: free/libre source code, open weights and training data if it is an LLM model, or something else? If your answer is that no such software should exist, that is a valid answer.
+#+end_quote
+
+My ideal tools integrate well with Emacs, but more importantly, evolve with the field. Not long ago, LSP became widely adopted, and the community embraced it. Today, AI agents are gaining traction.
+
+That said, AI adoption is a personal spectrum with trade-offs. Many of us draw joy from manual text editing. That changes if you delegate all typing and thinking to a robot. Find your sweet spot.
+
+Ideally, AI models would be open-everything, running offline and privately. We're not there yet, but we can prepare. [[https://github.com/xenodium/agent-shell][agent-shell]] is built on an open protocol, so I can swap agents without giving up the user experience.
+
+If I'm not mistaken, [[https://www.gnu.org/gnu/thegnuproject.html#:~:text=Since%20each%20component%20of%20the%20GNU%20system,complete%20GNU%20system%20existed][GNU did something similar]]: the userland came first, often on proprietary Unix, and the kernel arrived last. By then, the free pieces were ready.
+
+This is all fairly pragmatic: we avoid waiting for perfection before building anything.
+
+#+begin_quote
+*2.* There is a broad range of uses of AI within Emacs. Pick an Emacs-related scenario that you find especially exciting or worrisome and offer us a sense of why that is capturing your attention.
+#+end_quote
+
+Used carefully, agents help me loads. I treat them like a cache lookup: if I'm fixing a bug, reviewing code, or prototyping, I can ask the agent for a first pass. On a hit, I get a cheap head start. On a miss, I do it myself.
+
+How much I trust that first pass depends on the cost of being wrong. For shipping code, domain knowledge is important: it's how I spot when the agent is off. For a throwaway prototype, being wrong is cheap.
+
+Also exciting: I can finally try ideas I sat on for years for lack of domain knowledge.
+
+The flip side: a cheap head start makes it tempting to skip the learning, or ship a prototype as finished. You need to keep yourself honest, but that was true even before AI.
+
+#+begin_quote
+*3.* LLM-generated text can show up in many places not limited to source code (commit messages, documentation, mailing lists, etc). What do you think about harms or benefits (if any) of LLM-generated text in non-code scenarios?
+#+end_quote
+
+This is probably my least favourite use of LLMs. I prefer talking to humans, so [[https://github.com/xenodium/agent-shell][agent-shell]]'s issue and PR templates ask contributors to confirm they're writing to me themselves, not via AI.
+
+That came from experience. Early traffic was verbose and asymmetric: I'd spend ages trying to understand text that took seconds to generate.
+
+Projects can set a clear policy like this, and close anything that ignores it. If you're feeling pragmatic, you can also ask an LLM to summarise it. If there's a real bug or a great fix underneath, it may be worth looking past the delivery.
+
+That said, if you're a non-native speaker, polishing your own words with an LLM is likely a real win. Just don't let AI speak for you.
+
+#+begin_quote
+*4.* Imagine a partly or fully LLM-generated code submitted to Emacs that implements a long-awaited feature, for example multi-threading support in Emacs or time-zone support in Org. How would you deal with such submission as a maintainer or as a user? What motivates your judgement? You can answer as a maintainer, as a user, or as both.
+#+end_quote
+
+As a maintainer, I care less about how code was produced and more about what was produced. If I understand the code, can maintain it, and the feature benefits users, I'd likely take it, LLM-assisted or not. [[https://github.com/xenodium/agent-shell][agent-shell]]'s PR template asks contributors to review and vouch for the code themselves.
+
+For something as big as multi-threading, the asymmetry I mentioned applies: generating is cheap, reviewing isn't. I'd want reviewable pieces, from someone who can answer questions.
+
+For GNU and Emacs, it's understandably more complicated. Pausing LLM-generated contributions while seeking legal advice on copyright seems right to me. There's a lot more at stake here.
+
+As a user, I'd happily use a feature that's blessed by maintainers I trust.
+
+#+begin_quote
+*5.* What is one thing the Emacs community should build, document, or support around AI (be it LLM chatbots or other machine learning tech) in the next year? And one thing it should decline to do?
+#+end_quote
+
+As Emacsers, we mostly agree on the benefits of software freedom, but what it means in practice varies a lot across our community. That's ok. We're all free to experience Emacs however we choose.
+
+[[https://github.com/xenodium/agent-shell][agent-shell]] may not be everyone's cup of tea, but I've also heard from many enthusiastic users. Choice is the point.
+
+So, what to build? Open, pluggable infrastructure, the way eglot embraced LSP. Anyone can then swap in whichever agent or model they're comfortable with, including free, offline ones as they mature, and nobody gets locked into a vendor.
+
+What to decline to build? Mandatory AI features. Those who'd rather not use them should be able to opt in and out.
+
 * [2026-11-19 Thu] agent-shell 0.98 updates
 :PROPERTIES:
 :CUSTOM_ID: agent-shell-0-98-updates
