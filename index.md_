@@ -1,3 +1,234 @@
+# \[2026-12-19 Sat\] agent-shell 1.0
+---
+id: agent-shell-1-0
+---
+
+[agent-shell](https://github.com/xenodium/agent-shell) has been around for a little over a year now. It's got a rich and stable feature set and is used by folks as a daily driver. It's about time we bumped that version number to 1.0!
+
+This is a nice milestone and all, but there's also plenty of new stuff to share. Alongside the usual bugfixing and polish, sessions and session management got a bunch of love recently.
+
+If you missed the last update, have a look at [November's post](https://xenodium.com/agent-shell-0-98-updates). As usual, we'll showcase highlights, but please check out the [full list of changes](https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.8) if you're after the nitty-gritty.
+
+## Happy holidays
+
+With the year wrapping up, I'd like to wish happy holidays to all. Thank you for using `agent-shell`, filing issues, sending PRs, and generally helping shape it into what it is today.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/holidays.png)
+
+If you rely on `agent-shell`, please consider [becoming a sponsor](https://github.com/sponsors/xenodium). Milestones like this one are the result of daily, continuous work, and sponsorships are what make that sustainable. `agent-shell` is built and maintained by me, an indie dev, while the tools it competes with often have well-funded teams behind them. If your employer benefits too, they can [sponsor](https://github.com/sponsors/xenodium) as well. Companies can contribute at a scale individuals can't. I'd love your help nudging your employer to pitch in.
+
+## What's `agent-shell`?
+
+[agent-shell](https://github.com/xenodium/agent-shell) brings your favorite AI agents to [Emacs](https://www.gnu.org/software/emacs/), keeping you at home: familiar buffers and bindings, no terminal emulation. All powered by ACP, the [Agent Client Protocol](https://agentclientprotocol.com/).
+
+## New supported agents
+
+Two more agents join the family, bringing `agent-shell`'s total to 26.
+
+- [Devin](https://docs.devin.ai/cli/reference/commands#devin-acp) ([#969](https://github.com/xenodium/agent-shell/pull/969) by [\@bhavin192](https://github.com/bhavin192)). Start it with `M-x agent-shell-devin-start-agent`.
+- [Command Code](https://commandcode.ai) ([#980](https://github.com/xenodium/agent-shell/pull/980) by [\@FrankGerold](https://github.com/FrankGerold)). Start it with `M-x agent-shell-command-code-start-agent`. Sign in once outside Emacs with `command-code login`, and make sure ACP is enabled in Command Code's settings (see its [docs](https://commandcode.ai/docs/acp)).
+
+Mistral Vibe also gets a `:none` authentication option, for setups that need no auth at all ([#973](https://github.com/xenodium/agent-shell/pull/973) by [\@a8knet](https://github.com/a8knet)).
+
+## Remembering sessions
+
+Got frustrated enough times to finally do something about this. From now on, if you kill your Emacs session, the next time you invoke `M-x agent-shell`, it'll ask if you'd like to restore all shell sessions.
+
+Alternatively, use `M-x agent-shell-restore-all-sessions` as the explicit route. Thanks to [\@phye](https://github.com/phye) for the [nudge](https://github.com/xenodium/agent-shell/issues/978).
+
+Note that session restoration relies on agent support to either load or resume sessions and honours your `agent-shell-session-restore-verbosity` preference.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/remember-sessions.png)
+
+## Automatic buffer/session names
+
+Shell buffers are now named after their session title, for example `Claude @ proj: Fix flaky tests`, and automatically rename as the agent sends session title updates.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/auto-buffer-name.png)
+
+## Renaming buffers/sessions
+
+The new `M-x agent-shell-rename-session` renames sessions via ACP's `session/set_title` ([#982](https://github.com/xenodium/agent-shell/issues/982) by [\@esguti](https://github.com/esguti)). You'll need [agent support](https://agentclientprotocol.com/rfds/session-set-title) advertising the `sessionCapabilities.title` capability.
+
+## Shell session/buffer management
+
+The new `M-x agent-shell-list-buffers` displays a live list of all your shells, with their status, activity and title. The list updates as shells start, change status or title, and get killed.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/buffer-listing.png)
+
+The full list of bindings is as follows:
+
+  Key          Action
+  ------------ ----------------------------------------------------------
+  `RET`        Visit the shell at point (or its viewport, if preferred)
+  `m`          Mark the shell at point
+  `M` or `A`   Mark all shells
+  `u`          Unmark the shell at point
+  `U`          Unmark all shells
+  `t`          Toggle marks
+  `k`          Kill the marked shells (or the one at point)
+  `R`          Rename the session (marked shell or the one at point)
+  `(`          Toggle full buffer names
+
+It's a `tabulated-list-mode` buffer, so the usual bindings like `g` to refresh and `S` to sort work too.
+
+## agent-shell-switch-buffer tweaks
+
+While `M-x agent-shell-list-buffers` is more featureful, its lightweight cousin `M-x agent-shell-switch-buffer` got a few tweaks too, in case you'd rather use that for quickly switching around.
+
+These days, I've been trialling [vertico completion](https://github.com/minad/vertico), so it looks as follows.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/switch-buffer.png)
+
+## Forms
+
+Elicitation forms, introduced as experimental in an earlier release ([#797](https://github.com/xenodium/agent-shell/pull/797) by [\@OSadovy](https://github.com/OSadovy)), got additional UX touches and are now enabled for everyone. If your agent is able to send forms, `agent-shell` will render them.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/elicitation.png)
+
+## Smarter copying
+
+`M-w` with no active region now copies whatever is found at point: a link, a table cell, a code block or a blockquote (via the new `M-x agent-shell-copy-dwim`).
+
+`RET` now also copies things at point more widely. Place point on an item and the echo area lets you know if it's actionable.
+
+## Table improvements
+
+Active table cells are now highlighted, so you know exactly what that smarter copying will grab (including wrapped cells). The new highlight can be tweaked via the `agent-shell-markdown-table-active-cell` face.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/cell-highlight.gif)
+
+## Crafting markdown lists
+
+Markdown lists are now easier to craft from the shell prompt: `S-RET`, `C-j`, `TAB`, `S-TAB`, etc. will do what you'd expect. The viewport also does the same for `RET` and friends.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/list-crafting.gif)
+
+While on topic, if like me you were feeling grumpy about how rendered lists wrapped, [\@Gleek did something about it](https://github.com/xenodium/agent-shell/pull/984).
+
+![](https://xenodium.github.io/images/agent-shell-1-0/list-wrapping.png)
+
+## Image and document rendering
+
+Links to PDFs and other documents now render as thumbnails by leveraging Quick Look on macOS, or `mutool`, `pdftoppm` or `gs` elsewhere. `RET` opens referenced docs or images.
+
+![](https://xenodium.github.io/images/agent-shell-1-0/pdf-preview.png)
+
+## Account details
+
+`agent-shell` now handles ACP's `auth/status_update` notifications, showing relevant details under an "Account" section. Thanks to [\@KarimAziev](https://github.com/KarimAziev) for the [request](https://github.com/xenodium/agent-shell/issues/975).
+
+## Quick launches
+
+The new `M-x agent-shell-quick-prompt` reads a prompt from the minibuffer, starts a shell with your preferred agent at the project root, and submits it. No pickers involved.
+
+With an active region, the region is copied into the minibuffer. `C-y` pastes clipboard images as usual.
+
+## Updating agents (experimental)
+
+`M-x agent-shell-update-agent` updates the current shell's agent (or prompts for one). Currently Claude, Codex and Command Code only.
+
+The update commands are customizable via `agent-shell-anthropic-claude-acp-update-command`, `agent-shell-openai-codex-acp-update-command` and `agent-shell-command-code-update-command`. For example, to run your own script:
+
+``` {.commonlisp org-language="emacs-lisp"}
+(setopt agent-shell-openai-codex-acp-update-command
+        '("zsh" "-c" "~/bin/update-codex"))
+```
+
+You'll need to restart your shells for the changes to take effect. `M-x agent-shell-restart` should help with that.
+
+## Forking/resuming transcripts
+
+Local .md transcripts got a couple of improvements when forking and resuming sessions:
+
+- Forking sessions also forks .md transcripts, so you have the full historical view.
+- Resuming sessions now reuses existing transcript files.
+
+## Worktrees and projects
+
+Worktree creation is now customizable via `agent-shell-worktree-create-function`, handy for things like sparse checkouts ([#958](https://github.com/xenodium/agent-shell/pull/958) by [\@empiricalthought](https://github.com/empiricalthought)).
+
+Picking another project with `C-x p p` from within a shell now reuses or starts a shell there, rather than hiding the current one ([#962](https://github.com/xenodium/agent-shell/pull/962) by [\@alberti42](https://github.com/alberti42)).
+
+## Lots of fixes
+
+- Emacs no longer crashes when streaming with emojify enabled ([#953](https://github.com/xenodium/agent-shell/issues/953) by [\@Smona](https://github.com/Smona)). [acp.el](https://github.com/xenodium/acp.el) also defers message dispatch during redisplay.
+- Point, mark and window start stay put during fragment updates, so streamed output no longer yanks you around when you've scrolled back ([#964](https://github.com/xenodium/agent-shell/issues/964) by [\@dij3st](https://github.com/dij3st)).
+- Table borders scale with text size.
+- Long lines in tool inputs are truncated ([#974](https://github.com/xenodium/agent-shell/pull/974) by [\@Gleek](https://github.com/Gleek)).
+- `n` and `p` insert normally on list items at a live prompt.
+- The shell fails cleanly when its agent fails to start, or a picked session fails to load.
+- Killing a shell no longer prints a stray "Loading…done" message ([#954](https://github.com/xenodium/agent-shell/pull/954) by [\@OSadovy](https://github.com/OSadovy)).
+- Missing `interactive` mode declarations were added ([#965](https://github.com/xenodium/agent-shell/pull/965) by [\@astoff](https://github.com/astoff)).
+- Hints are kept out of `*Messages*`.
+- Images render on remote hosts over TRAMP ([#957](https://github.com/xenodium/agent-shell/issues/957) by [\@mrmekon](https://github.com/mrmekon)).
+- Screenshots and clipboard images are saved in the target shell's project, rather than the project of the buffer they were sent from.
+- Worktree creation works with paths ending in a slash.
+- Slash commands, mode and title survive restoring only part of a session's history ([#963](https://github.com/xenodium/agent-shell/issues/963) by [\@jason–liu](https://github.com/jason--liu)).
+- In [shell-maker](https://github.com/xenodium/shell-maker), shell lookups work after a plain `rename-buffer` ([#959](https://github.com/xenodium/agent-shell/issues/959) by [\@astoff](https://github.com/astoff)).
+
+## Public functions
+
+A few more additions for package authors building on `agent-shell`.
+
+### Claiming ACP messages
+
+`agent-shell-incoming-notification-functions` and `agent-shell-incoming-request-functions` let packages claim incoming ACP traffic, while `agent-shell-outgoing-request-decorator-functions` decorates outgoing requests. This lets third-party packages handle ACP traffic without changes to `agent-shell` itself (prompted by [#967](https://github.com/xenodium/agent-shell/pull/967) from [\@lowkey-alex](https://github.com/lowkey-alex)).
+
+### Context sources know their shell
+
+Functions in `agent-shell-context-sources` that accept an argument are now called with an alist holding `:shell-buffer`, so they can tailor context to it ([#976](https://github.com/xenodium/agent-shell/issues/976) by [\@catern](https://github.com/catern)):
+
+``` {.commonlisp org-language="emacs-lisp"}
+(lambda (args)
+  (with-current-buffer (map-elt args :shell-buffer)
+    ...))
+```
+
+### Usage display
+
+`agent-shell-usage-expand-by-default` expands the turn-end usage block, and `agent-shell-usage-format-function` renders it. Use `agent-shell-usage-one-line-format` for a single line ([#960](https://github.com/xenodium/agent-shell/issues/960) by [\@nbouzat](https://github.com/nbouzat)):
+
+``` {.commonlisp org-language="emacs-lisp"}
+(setopt agent-shell-usage-format-function #'agent-shell-usage-one-line-format)
+```
+
+## New third-party packages
+
+A few new packages building on `agent-shell` joined the related projects list: [agent-shell-dot](https://github.com/guibor/agent-shell-dot) ([#972](https://github.com/xenodium/agent-shell/pull/972) by [\@guibor](https://github.com/guibor)), and [agent-ui](https://github.com/smyrgeorge/agent-ui), [agent-workflow](https://github.com/smyrgeorge/agent-workflow) and [agent-workspace](https://github.com/smyrgeorge/agent-workspace) ([#971](https://github.com/xenodium/agent-shell/pull/971) by [\@smyrgeorge](https://github.com/smyrgeorge)).
+
+## Housekeeping
+
+If you peeked at the [commit logs](https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.8) for the period, you'll see it's been another busy month. Since the last post, 111 commits landed, 16 issues have been closed and 11 pull requests merged. As of this writing, the backlog sits at 9 open issues and 8 open PRs (versus 6 and 5 last time around).
+
+Zooming out a little, here's how the backlog has tracked:
+
+![](https://xenodium.github.io/images/agent-shell-1-0/gh-activity.png)
+
+As usual, this chart was generated using the `/github-activity` skill shared in my [emacs-skills](https://github.com/xenodium/emacs-skills) repo.
+
+## Pull requests
+
+Thank you to all contributors for these improvements!
+
+- [#954](https://github.com/xenodium/agent-shell/pull/954): Hide the session picker's Loading message only once ([\@OSadovy](https://github.com/OSadovy))
+- [#958](https://github.com/xenodium/agent-shell/pull/958): Allow custom worktree create function ([\@empiricalthought](https://github.com/empiricalthought))
+- [#962](https://github.com/xenodium/agent-shell/pull/962): Reuse or start a shell in the project chosen from a shell ([\@alberti42](https://github.com/alberti42))
+- [#965](https://github.com/xenodium/agent-shell/pull/965): Add interactive mode declaration where missing ([\@astoff](https://github.com/astoff))
+- [#969](https://github.com/xenodium/agent-shell/pull/969): Add support for Devin with devin acp ([\@bhavin192](https://github.com/bhavin192))
+- [#971](https://github.com/xenodium/agent-shell/pull/971): Add agent-ui, agent-workflow and agent-workspace to related projects ([\@smyrgeorge](https://github.com/smyrgeorge))
+- [#972](https://github.com/xenodium/agent-shell/pull/972): List agent-shell-dot in related projects ([\@guibor](https://github.com/guibor))
+- [#973](https://github.com/xenodium/agent-shell/pull/973): Add :none authentication option for Mistral Vibe ([\@a8knet](https://github.com/a8knet))
+- [#974](https://github.com/xenodium/agent-shell/pull/974): Truncate long lines in tool inputs ([\@Gleek](https://github.com/Gleek))
+- [#980](https://github.com/xenodium/agent-shell/pull/980): Add support for Command Code harness for open models ([\@FrankGerold](https://github.com/FrankGerold))
+- [#984](https://github.com/xenodium/agent-shell/pull/984): Align wrapped Markdown list items under their text ([\@Gleek](https://github.com/Gleek))
+
+## Make it sustainable, sponsor `agent-shell`
+
+As of this writing, we're **88% of the way to the 150 monthly sponsors goal**. If `agent-shell` is part of your daily workflow, please consider [becoming a monthly sponsor](https://github.com/sponsors/xenodium) (or ask your employer to).
+
+Not in a position to sponsor? A [GitHub star](https://github.com/xenodium/agent-shell/) helps with exposure and brings in new users.
+
 # \[2026-12-18 Fri\] From ScanSnap Home to miniscan
 ---
 id: from-scansnap-home-to-miniscan
@@ -34,7 +265,6 @@ So far, I'm happy with how `miniscan` is working out. Looks like I may be able t
 
 [miniscan](https://github.com/xenodium/miniscan) is available on GitHub, but keep in mind this is mostly a purpose-made script. I'm not looking to generalise beyond my needs, though maybe the idea is useful to you if, like me, you'd also like to ditch similar scanning software.
 
-# \[2026-12-16 Wed\] agent-shell 1.0
 # \[2026-12-13 Sun\] Emacsconf: Sharing thoughts on LLMs and Free Software
 ---
 id: emacsconf-sharing-thoughts-on-llms-and-free-software
