@@ -1,21 +1,25 @@
 #+TITLE: Álvaro Ramírez
 #+AUTHOR: Álvaro Ramírez
 #+OPTIONS: toc:nil num:nil ^:nil
-* [2026-12-16 Wed] agent-shell 1.0
+
+* [2026-12-19 Sat] agent-shell 1.0
 :PROPERTIES:
 :CUSTOM_ID: agent-shell-1-0
 :END:
-[[https://github.com/xenodium/agent-shell][agent-shell]] has been around for a little over a year now. It's got a rich and stable set of features and is used by folks as a daily driver. It's time to bump the version to 1.0 \o/.
+[[https://github.com/xenodium/agent-shell][agent-shell]] has been around for a little over a year now. It's got a rich and stable feature set and is used by folks as a daily driver. It's about time we bumped that version number to 1.0!
 
-1.0 is a nice milestone and all, but there's also plenty of new stuff to share. Alongside the usual bugfixing and polish, sessions and session management got a bunch of love in particular.
+This is a nice milestone and all, but there's also plenty of new stuff to share. Alongside the usual bugfixing and polish, sessions and session management got a bunch of love recently.
 
-If you missed the last post, have a look at the [[https://xenodium.com/agent-shell-0-98-updates][0.98 update]]. As usual, this post showcases highlights, but please check out the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.7][full list of changes]] if you're after the nitty-gritty.
+If you missed the last update, have a look at [[https://xenodium.com/agent-shell-0-98-updates][November's post]]. As usual, we'll showcase highlights, but please check out the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.8][full list of changes]] if you're after the nitty-gritty.
 
 ** Happy holidays
 
 With the year wrapping up, I'd like to wish happy holidays to all. Thank you for using =agent-shell=, filing issues, sending PRs, and generally helping shape it into what it is today.
 
-If you rely on =agent-shell=, please consider [[https://github.com/sponsors/xenodium][becoming a sponsor]]. Releases like this one are the result of daily, continuous work, and sponsorships are what make that sustainable. =agent-shell= is built and maintained by me, an indie dev, while the tools it competes with often have well-funded teams behind them. If your employer benefits too, they can [[https://github.com/sponsors/xenodium][sponsor]] as well. Companies can contribute at a scale individuals can't.
+#+ATTR_HTML: :width 40%
+[[file:images/agent-shell-1-0/holidays.png]]
+
+If you rely on =agent-shell=, please consider [[https://github.com/sponsors/xenodium][becoming a sponsor]]. Milestones like this one are the result of daily, continuous work, and sponsorships are what make that sustainable. =agent-shell= is built and maintained by me, an indie dev, while the tools it competes with often have well-funded teams behind them. If your employer benefits too, they can [[https://github.com/sponsors/xenodium][sponsor]] as well. Companies can contribute at a scale individuals can't. I'd love your help nudging your employer to pitch in.
 
 ** What's =agent-shell=?
 
@@ -23,7 +27,7 @@ If you rely on =agent-shell=, please consider [[https://github.com/sponsors/xeno
 
 ** New supported agents
 
-Two more agents join the family. =agent-shell='s offering is now at 26.
+Two more agents join the family, bringing =agent-shell='s total to 26.
 
 - [[https://docs.devin.ai/cli/reference/commands#devin-acp][Devin]] ([[https://github.com/xenodium/agent-shell/pull/969][#969]] by [[https://github.com/bhavin192][@bhavin192]]). Start it with =M-x agent-shell-devin-start-agent=.
 - [[https://commandcode.ai][Command Code]] ([[https://github.com/xenodium/agent-shell/pull/980][#980]] by [[https://github.com/FrankGerold][@FrankGerold]]). Start it with =M-x agent-shell-command-code-start-agent=. Sign in once outside Emacs with =command-code login=, and make sure ACP is enabled in Command Code's settings (see its [[https://commandcode.ai/docs/acp][docs]]).
@@ -32,7 +36,7 @@ Mistral Vibe also gets a =:none= authentication option, for setups that need no 
 
 ** Remembering sessions
 
-Got frustrated enough times to finally do something about it. From now on, if you kill your Emacs session, the next time you invoke =M-x agent-shell=, it'll ask if you'd like to restore all shell sessions.
+Got frustrated enough times to finally do something about this. From now on, if you kill your Emacs session, the next time you invoke =M-x agent-shell=, it'll ask if you'd like to restore all shell sessions.
 
 Alternatively, use =M-x agent-shell-restore-all-sessions= as the explicit route. Thanks to [[https://github.com/phye][@phye]] for the [[https://github.com/xenodium/agent-shell/issues/978][nudge]].
 
@@ -70,29 +74,19 @@ The full list of bindings is as follows:
 | =U=      | Unmark all shells                                        |
 | =t=      | Toggle marks                                             |
 | =k=      | Kill the marked shells (or the one at point)             |
+| =R=      | Rename the session (marked shell or the one at point)    |
 | =(=      | Toggle full buffer names                                 |
 
 It's a =tabulated-list-mode= buffer, so the usual bindings like =g= to refresh and =S= to sort work too.
 
 ** agent-shell-switch-buffer tweaks
 
-While =M-x agent-shell-list-buffers= is more featureful, its lightweight cousin =M-x agent-shell-switch-buffer= got a few tweaks if you'd rather use that for quickly switching around.
+While =M-x agent-shell-list-buffers= is more featureful, its lightweight cousin =M-x agent-shell-switch-buffer= got a few tweaks too, in case you'd rather use that for quickly switching around.
+
+These days, I've been trialling [[https://github.com/minad/vertico][vertico completion]], so it looks as follows.
 
 #+ATTR_HTML: :width 85%
 [[file:images/agent-shell-1-0/switch-buffer.png]]
-
-** Forking/resuming transcripts
-
-Local .md transcripts got a couple of improvements when forking and resuming sessions:
-
-- Forking sessions also forks .md transcripts, so you have the full historical view.
-- Resuming sessions now reuses existing transcript files.
-
-** Launching shell via quick prompts
-
-The new =M-x agent-shell-quick-prompt= reads a prompt from the minibuffer, starts a shell with your preferred agent at the project root, and submits it. No pickers involved.
-
-With an active region, the region is copied into the minibuffer. =C-y= pastes clipboard images as usual.
 
 ** Forms
 
@@ -105,11 +99,11 @@ Elicitation forms, introduced as experimental in an earlier release ([[https://g
 
 =M-w= with no active region now copies whatever is found at point: a link, a table cell, a code block or a blockquote (via the new =M-x agent-shell-copy-dwim=).
 
-=RET= now also copies things at point more widely. Place point on an item and the echo area let you know if actionable.
+=RET= now also copies things at point more widely. Place point on an item and the echo area lets you know if it's actionable.
 
 ** Table improvements
 
-Active table cells are now highlighted, so you know exactly what that smarter copying will grab (including multi-line cells). The new highlight can be tweaked via the =agent-shell-markdown-table-active-cell= face.
+Active table cells are now highlighted, so you know exactly what that smarter copying will grab (including wrapped cells). The new highlight can be tweaked via the =agent-shell-markdown-table-active-cell= face.
 
 #+ATTR_HTML: :width 85%
 [[file:images/agent-shell-1-0/cell-highlight.gif]]
@@ -117,6 +111,9 @@ Active table cells are now highlighted, so you know exactly what that smarter co
 ** Crafting markdown lists
 
 Markdown lists are now easier to craft from the shell prompt: =S-RET=, =C-j=, =TAB=, =S-TAB=, etc. will do what you'd expect. The viewport also does the same for =RET= and friends.
+
+#+ATTR_HTML: :width 85%
+[[file:images/agent-shell-1-0/list-crafting.gif]]
 
 While on topic, if like me you were feeling grumpy about how rendered lists wrapped, [[https://github.com/xenodium/agent-shell/pull/984][@Gleek did something about it]].
 
@@ -130,11 +127,21 @@ Links to PDFs and other documents now render as thumbnails by leveraging Quick L
 #+ATTR_HTML: :width 85%
 [[file:images/agent-shell-1-0/pdf-preview.png]]
 
+** Account details
+
+=agent-shell= now handles ACP's =auth/status_update= notifications, showing relevant details under an "Account" section. Thanks to [[https://github.com/KarimAziev][@KarimAziev]] for the [[https://github.com/xenodium/agent-shell/issues/975][request]].
+
+** Quick launches
+
+The new =M-x agent-shell-quick-prompt= reads a prompt from the minibuffer, starts a shell with your preferred agent at the project root, and submits it. No pickers involved.
+
+With an active region, the region is copied into the minibuffer. =C-y= pastes clipboard images as usual.
+
 ** Updating agents (experimental)
 
-=M-x agent-shell-update-agent= updates the current shell's agent (or prompts for one). Currently Codex and Claude only.
+=M-x agent-shell-update-agent= updates the current shell's agent (or prompts for one). Currently Claude, Codex and Command Code only.
 
-The update commands are customizable via =agent-shell-openai-codex-acp-update-command= and =agent-shell-anthropic-claude-acp-update-command=. For example, to run your own script:
+The update commands are customizable via =agent-shell-anthropic-claude-acp-update-command=, =agent-shell-openai-codex-acp-update-command= and =agent-shell-command-code-update-command=. For example, to run your own script:
 
 #+begin_src emacs-lisp
   (setopt agent-shell-openai-codex-acp-update-command
@@ -143,9 +150,12 @@ The update commands are customizable via =agent-shell-openai-codex-acp-update-co
 
 You'll need to restart your shells for the changes to take effect. =M-x agent-shell-restart= should help with that.
 
-** Account details
+** Forking/resuming transcripts
 
-=agent-shell= now handles ACP's =auth/status_update= notifications, showing relevant details under an "Account" section. Thanks to [[https://github.com/KarimAziev][@KarimAziev]] for the [[https://github.com/xenodium/agent-shell/issues/975][request]].
+Local .md transcripts got a couple of improvements when forking and resuming sessions:
+
+- Forking sessions also forks .md transcripts, so you have the full historical view.
+- Resuming sessions now reuses existing transcript files.
 
 ** Worktrees and projects
 
@@ -161,7 +171,7 @@ Picking another project with =C-x p p= from within a shell now reuses or starts 
 - Long lines in tool inputs are truncated ([[https://github.com/xenodium/agent-shell/pull/974][#974]] by [[https://github.com/Gleek][@Gleek]]).
 - =n= and =p= insert normally on list items at a live prompt.
 - The shell fails cleanly when its agent fails to start, or a picked session fails to load.
-- The session picker's "Loading" message is hidden only once ([[https://github.com/xenodium/agent-shell/pull/954][#954]] by [[https://github.com/OSadovy][@OSadovy]]).
+- Killing a shell no longer prints a stray "Loading...done" message ([[https://github.com/xenodium/agent-shell/pull/954][#954]] by [[https://github.com/OSadovy][@OSadovy]]).
 - Missing =interactive= mode declarations were added ([[https://github.com/xenodium/agent-shell/pull/965][#965]] by [[https://github.com/astoff][@astoff]]).
 - Hints are kept out of =*Messages*=.
 - Images render on remote hosts over TRAMP ([[https://github.com/xenodium/agent-shell/issues/957][#957]] by [[https://github.com/mrmekon][@mrmekon]]).
@@ -176,7 +186,7 @@ A few more additions for package authors building on =agent-shell=.
 
 *** Claiming ACP messages
 
-=agent-shell-incoming-notification-functions= and =agent-shell-incoming-request-functions= let packages claim incoming ACP traffic, while =agent-shell-outgoing-request-decorator-functions= decorates outgoing requests. This lets third-party packages handle ACP traffic without changes to =agent-shell= itself ([[https://github.com/xenodium/agent-shell/issues/967][#967]] by [[https://github.com/lowkey-alex][@lowkey-alex]]).
+=agent-shell-incoming-notification-functions= and =agent-shell-incoming-request-functions= let packages claim incoming ACP traffic, while =agent-shell-outgoing-request-decorator-functions= decorates outgoing requests. This lets third-party packages handle ACP traffic without changes to =agent-shell= itself (prompted by [[https://github.com/xenodium/agent-shell/pull/967][#967]] from [[https://github.com/lowkey-alex][@lowkey-alex]]).
 
 *** Context sources know their shell
 
@@ -202,7 +212,7 @@ A few new packages building on =agent-shell= joined the related projects list: [
 
 ** Housekeeping
 
-If you peeked at the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.7][commit logs]] for the period, you'll see it's been another busy month. Since the last post, 106 commits landed, 15 issues have been closed and 11 pull requests merged. As of this writing, the backlog sits at 9 open issues and 7 open PRs (versus 6 and 5 last time around).
+If you peeked at the [[https://github.com/xenodium/agent-shell/compare/v0.98.2...v1.0.8][commit logs]] for the period, you'll see it's been another busy month. Since the last post, 111 commits landed, 16 issues have been closed and 11 pull requests merged. As of this writing, the backlog sits at 9 open issues and 8 open PRs (versus 6 and 5 last time around).
 
 Zooming out a little, here's how the backlog has tracked:
 
@@ -232,6 +242,41 @@ Thank you to all contributors for these improvements!
 As of this writing, we're *88% of the way to the 150 monthly sponsors goal*. If =agent-shell= is part of your daily workflow, please consider [[https://github.com/sponsors/xenodium][becoming a monthly sponsor]] (or ask your employer to).
 
 Not in a position to sponsor? A [[https://github.com/xenodium/agent-shell/][GitHub star]] helps with exposure and brings in new users.
+
+* [2026-12-18 Fri] From ScanSnap Home to miniscan
+:PROPERTIES:
+:CUSTOM_ID: from-scansnap-home-to-miniscan
+:END:
+I've been setting up a new MacBook to become my daily driver. My previous machine regularly ran out of disk space, so this time around, I'm gonna try to keep things a little leaner.
+
+Besides migrating data, I'm basically installing things as and when needed. For the most part, nothing too surprising: Emacs, Firefox, Xcode, Homebrew... That is, until I had to dust off my trusty Fujitsu ScanSnap iX500 to capture a stack of papers. At that point, I remembered how little I'd missed using ScanSnap Home, the bundled scanning software. While it did the job, it was bloated: continuously running in the background and regularly pinging me to update to a newer version. I dreaded downloading this thing, not to mention running its installer, and so I set out to find a leaner alternative.
+
+My initial reaction was to reach for the perfectly reasonable [[https://www.hamrick.com/][VueScan]], but I wanted leaner, simpler. Ideally, a command-line utility I could just plug into my beloved Emacs. OCR was important too, so I could easily search scanned PDFs with the excellent [[https://github.com/phiresky/ripgrep-all][ripgrep-all]].
+
+Turns out, all the pieces were just there, waiting to be assembled. [[http://www.sane-project.org/][SANE]]'s =scanimage= ships with a fujitsu driver that knows how to talk to the ScanSnap, and can even crop each page to the paper's edges, straighten crooked pages, and drop blank ones. macOS's built-in =sips= compresses the scans to JPEG. [[https://gitlab.mister-muffin.de/josch/img2pdf][img2pdf]] bundles images into a PDF without re-compressing them. [[https://github.com/ocrmypdf/OCRmyPDF][OCRmyPDF]] adds a searchable text layer and turns sideways pages upright. The heavy lifting was all done. I just needed to glue it all together.
+
+Generating that kind of glue is the perfect job for an LLM, so that's what I reached for. Enter [[https://github.com/xenodium/miniscan][miniscan]], a tiny shell script wrapping these utilities into a single =miniscan= command.
+
+By default, it scans everything in the feeder (both sides, colour, 300dpi) and saves a cropped, upright, searchable PDF to =~/Scans/YYYY-MM-DD_HHMMSS.pdf=. When the script exits, that is the end of it. Nothing left running in the background.
+
+The pipeline is roughly:
+
+#+begin_src sh
+  scanimage → TIFF → sips → JPEG → img2pdf → PDF → ocrmypdf → searchable PDF
+#+end_src
+
+Of interest:
+
+- OCR defaults to Apple's Vision framework via the [[https://github.com/mkyt/OCRmyPDF-AppleOCR][ocrmypdf-appleocr]] plugin. On my scans, it was cleaner, more accurate, and about 4x faster than Tesseract. Tesseract is still needed to detect page orientation, and can do the OCR too (=--with-tesseract-ocr=) if I want to play with it some more.
+- The plugin offers a few recognition modes, defaulting to =livetext= on recent macOS. =livetext= would occasionally slip in look-alike letters (like a Cyrillic "В" for "B"), which breaks search, while =accurate= kept English in the Latin alphabet. In my tests, =livetext= did better at reading Chinese, Japanese, or Korean alongside English though, so miniscan picks the mode based on the requested OCR languages.
+- Driver defaults matter. Left alone, =scanimage= scans in pure black and white at 600dpi and assumes US Letter length. 300dpi seems like a sweet spot for OCR. I bumped the page length to the scanner's maximum so receipts don't get cut off, but then every sheet was a little slow to scan. Asking the scanner to stop at each sheet's actual bottom edge shaved some time off.
+- =ocrmypdf= only rotates pages when it's confident about their orientation, which sparse pages (envelopes) often aren't. Forcing it to always go with its best guess keeps them from staying sideways.
+
+Pre-empting future-me forgetting all the dependencies I installed, I added =miniscan --setup=, which goes and installs everything needed for the pipeline via [[https://brew.sh/][Homebrew]].
+
+So far, I'm happy with how =miniscan= is working out. Looks like I may be able to ditch =ScanSnap Home= after all. We shall see.
+
+[[https://github.com/xenodium/miniscan][miniscan]] is available on GitHub, but keep in mind this is mostly a purpose-made script. I'm not looking to generalise beyond my needs, though maybe the idea is useful to you if, like me, you'd also like to ditch similar scanning software.
 
 * [2026-12-13 Sun] Emacsconf: Sharing thoughts on LLMs and Free Software
 :PROPERTIES:
