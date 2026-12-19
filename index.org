@@ -1,6 +1,66 @@
 #+TITLE: Álvaro Ramírez
 #+AUTHOR: Álvaro Ramírez
 #+OPTIONS: toc:nil num:nil ^:nil
+* [2026-12-20 Sun] miniscan follow-up (auto-naming via fm)
+:PROPERTIES:
+:CUSTOM_ID: miniscan-follow-up-auto-naming-via-fm
+:END:
+In my [[https://xenodium.com/from-scansnap-home-to-miniscan][recent post]], I introduced [[https://github.com/xenodium/miniscan][miniscan]], a tiny shell script to scan paper from my Fujitsu ScanSnap iX500 into searchable PDFs.
+
+After a while, my =~/Scans= folder (browsed via Emacs's trusty [[https://www.gnu.org/software/emacs/manual/html_node/emacs/Dired.html][Dired]]) started looking a little something like this:
+
+#+begin_src sh
+  2026-12-18 at 14.28.47.pdf
+  2026-12-18 at 14.30.12.pdf
+  2026-12-18 at 14.31.55.pdf
+#+end_src
+
+While I can always [[https://github.com/phiresky/ripgrep-all][rga]] my way through files to grep for things, at a high level, the folder doesn't tell me much. Renaming files more descriptively by hand was not an option. With OCR'd text already available, I figured a language model could take a stab at naming files for me. That said, sending my scanned documents to cloud AI providers also wasn't an option.
+
+Luckily, macOS 27 offers an on-device/offline model, so that seemed worth a shot. You can access Apple's foundation model (AFM 3 Core Advanced on my machine) via the =fm= command-line utility.
+
+#+ATTR_HTML: :width 60%
+[[file:images/miniscan-follow-up-auto-naming-via-fm/fm.png]]
+
+Since =miniscan= is merely a script, we can integrate =fm= into our scanning pipeline like this:
+
+#+begin_src sh
+  fm respond --greedy --no-stream \
+    --guardrails permissive-content-transformations \
+    --instructions "You name scanned paper documents from their OCR text." \
+    --schema "$(fm schema object --name DocumentName \
+      --string issuer \
+      --description "Name of the organisation or person that wrote or issued the document, usually in its letterhead or logo. Just the name, no address. Never the person it is addressed to." \
+      --string kind \
+      --description "What the document is, 1 to 4 words, e.g. electricity bill, appointment letter, receipt, payslip.")" \
+    "Planet Express Inc
+  West 57th Street, New New York
+  Philip J. Fry, Robot Arms Apts, New New York
+  Payslip, December 3026
+  Position: Delivery boy
+  Net pay: 4.05"
+#+end_src
+
+You basically feed OCR text as input and you get JSON output:
+
+#+begin_src json
+  {
+    "issuer": "Planet Express Inc",
+    "kind": "payslip"
+  }
+#+end_src
+
+From there, =miniscan= takes over and saves each scan under its newly generated name, so my =~/Scans= folder now looks as follows:
+
+#+begin_src sh
+  2026-12-18 at 14.28.47 - Planet Express Inc payslip.pdf
+  2026-12-18 at 14.30.12 - MomCorp invoice.pdf
+  2026-12-18 at 14.31.55 - Morgan Proctor approval letter.pdf
+#+end_src
+
+PDFs now scan with automatic naming. So good. Balance restored.
+
+[[https://github.com/xenodium/miniscan][miniscan]] is available on GitHub. As before, it's a purpose-made script for my needs, but maybe you'll find something useful in there.
 
 * [2026-12-19 Sat] agent-shell 1.0
 :PROPERTIES:
